@@ -52,7 +52,24 @@ export default function CvApp() {
   const [saveState, setSaveState] = useState("");
   const [theme, setTheme] = useState("dark");
   const [isOwner, setIsOwner] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
   const saveTimer = useRef(null);
+
+  useEffect(() => {
+    function handleBeforeInstall(e) {
+      e.preventDefault();
+      setInstallPrompt(e);
+    }
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    return () => window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+  }, []);
+
+  async function handleInstall() {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  }
 
   // Theme: persisted in localStorage, applied to <html data-theme="...">
   useEffect(() => {
@@ -199,6 +216,11 @@ export default function CvApp() {
           <span className="topbar-name">samay-das.dev</span>
           <SectionNav />
           <div className="topbar-actions">
+            {installPrompt && (
+              <button className="btn btn-primary" onClick={handleInstall}>
+                ⬇ Install App
+              </button>
+            )}
             {isOwner && (
               <span className={`save-indicator ${saveState ? "show" : ""} ${saveState === "error" ? "error" : ""}`}>
                 {saveState === "saving" ? "saving…" : saveState === "saved" ? "saved ✓" : saveState === "error" ? "save failed" : ""}
