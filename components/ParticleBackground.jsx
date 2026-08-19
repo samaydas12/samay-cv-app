@@ -2,8 +2,10 @@
 
 import { useEffect, useRef } from "react";
 
-export default function ParticleBackground() {
+export default function ParticleBackground({ theme = "dark" }) {
   const canvasRef = useRef(null);
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -51,7 +53,7 @@ export default function ParticleBackground() {
 
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(139,107,255,0.55)";
+        ctx.fillStyle = themeRef.current === "light" ? "rgba(109,79,224,0.5)" : "rgba(139,107,255,0.55)";
         ctx.fill();
       }
 
@@ -66,7 +68,8 @@ export default function ParticleBackground() {
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(b.x, b.y);
-            ctx.strokeStyle = `rgba(34,224,224,${0.12 * (1 - dist / 130)})`;
+            const alpha = 0.14 * (1 - dist / 130);
+            ctx.strokeStyle = themeRef.current === "light" ? `rgba(8,145,168,${alpha})` : `rgba(34,224,224,${alpha})`;
             ctx.lineWidth = 1;
             ctx.stroke();
           }

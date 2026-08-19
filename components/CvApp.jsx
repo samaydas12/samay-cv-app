@@ -48,7 +48,36 @@ export default function CvApp() {
   const [pinValue, setPinValue] = useState("");
   const [pinError, setPinError] = useState("");
   const [saveState, setSaveState] = useState("");
+  const [theme, setTheme] = useState("dark");
+  const [isOwner, setIsOwner] = useState(false);
   const saveTimer = useRef(null);
+
+  // Theme: persisted in localStorage, applied to <html data-theme="...">
+  useEffect(() => {
+    const saved = localStorage.getItem("cv-theme");
+    const initial = saved || "dark";
+    setTheme(initial);
+    document.documentElement.setAttribute("data-theme", initial);
+  }, []);
+
+  function toggleTheme() {
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      localStorage.setItem("cv-theme", next);
+      document.documentElement.setAttribute("data-theme", next);
+      return next;
+    });
+  }
+
+  // Owner-only edit affordance: the Edit button is completely invisible to
+  // regular visitors. It only appears when the page is opened with a secret
+  // query param, e.g. https://your-site/?edit=samay — bookmark that URL.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("edit") === "samay") {
+      setIsOwner(true);
+    }
+  }, []);
 
   useEffect(() => {
     fetch("/api/cv")
@@ -136,7 +165,7 @@ export default function CvApp() {
   if (!data) {
     return (
       <>
-        <ParticleBackground />
+        <ParticleBackground theme={theme} />
         <div className="state-banner">Booting up…</div>
       </>
     );
@@ -146,21 +175,28 @@ export default function CvApp() {
 
   return (
     <>
-      <ParticleBackground />
+      <ParticleBackground theme={theme} />
 
       <div className="topbar">
         <div className="topbar-inner">
           <span className="topbar-name">samay-das.dev</span>
           <div className="topbar-actions">
-            <span className={`save-indicator ${saveState ? "show" : ""} ${saveState === "error" ? "error" : ""}`}>
-              {saveState === "saving" ? "saving…" : saveState === "saved" ? "saved ✓" : saveState === "error" ? "save failed" : ""}
-            </span>
+            {isOwner && (
+              <span className={`save-indicator ${saveState ? "show" : ""} ${saveState === "error" ? "error" : ""}`}>
+                {saveState === "saving" ? "saving…" : saveState === "saved" ? "saved ✓" : saveState === "error" ? "save failed" : ""}
+              </span>
+            )}
+            <button className="btn" onClick={toggleTheme} title="Toggle theme">
+              {theme === "dark" ? "☀ Light" : "● Dark"}
+            </button>
             <button className="btn btn-primary" onClick={handlePrint}>
               📄 One-Page CV
             </button>
-            <button className={`btn ${editMode ? "active" : ""}`} onClick={handleEditClick}>
-              {editMode ? "✓ Done" : "✎ Edit"}
-            </button>
+            {isOwner && (
+              <button className={`btn ${editMode ? "active" : ""}`} onClick={handleEditClick}>
+                {editMode ? "✓ Done" : "✎ Edit"}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -478,18 +514,28 @@ export default function CvApp() {
       <footer>living, breathing CV · particles react to your cursor · say hi above ↑</footer>
 
       <div className="print-sheet">
-        <h1 className="ps-name">{p.name}</h1>
-        <div className="ps-role">{p.role}</div>
-        <div className="ps-contact">{[p.email, p.phone, (p.github || "").replace(/^https?:\/\//, ""), p.location].filter(Boolean).join("  ·  ")}</div>
+        <div className="ps-header">
+          <div className="ps-header-left">
+            <div className="ps-name">{p.name}</div>
+            <div className="ps-role">{p.role}</div>
+          </div>
+          <div className="ps-header-right">
+            {p.email && <div>{p.email}</div>}
+            {p.phone && <div>{p.phone}</div>}
+            {p.github && <div>{p.github.replace(/^https?:\/\//, "")}</div>}
+            {p.location && <div>{p.location}</div>}
+          </div>
+        </div>
+
         <div className="ps-summary">{p.summary}</div>
+
         <div className="ps-h2">Experience</div>
         {data.experience.map((entry, ei) => (
           <div className="ps-entry" key={ei}>
             <div className="ps-entry-top">
-              <span>{entry.role}</span>
+              <span>{entry.role} — {entry.org}</span>
               <span>{entry.dates}</span>
             </div>
-            <div className="ps-entry-org">{entry.org}</div>
             <ul>
               {entry.bullets.slice(0, 4).map((b, bi) => (
                 <li key={bi}>{b}</li>
@@ -497,21 +543,27 @@ export default function CvApp() {
             </ul>
           </div>
         ))}
+
         <div className="ps-h2">Skills</div>
         <div className="ps-skills">
           {data.skills.map((g, gi) => (
-            <div key={gi}>
-              <b>{g.label}: </b>
-              {g.items.join(", ")}
+            <div className="ps-skill-group" key={gi}>
+              <b>{g.label}</b>
+              <span>{g.items.join(", ")}</span>
             </div>
           ))}
         </div>
+
         <div className="ps-h2">Education &amp; Certifications</div>
-        {data.education.map((c, ci) => (
-          <div className="ps-cred" key={ci}>
-            {c.title} — {c.detail}
-          </div>
-        ))}
+        <div className="ps-cred-grid">
+          {data.education.map((c, ci) => (
+            <div className="ps-cred" key={ci}>
+              <div className="ps-cred-kind">{c.kind}</div>
+              <b>{c.title}</b>
+              <div className="ps-cred-detail">{c.detail}</div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {showPinModal && (

@@ -26,13 +26,17 @@ export default function ContactForm() {
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/contact", {
+      const res = await fetch("https://formsubmit.co/ajax/samaydas97@gmail.com", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          name: form.name,
+          email: form.email || "(not provided)",
+          message: form.message,
+          _subject: `CV contact form: message from ${form.name}`,
+        }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Something went wrong.");
+      if (!res.ok) throw new Error("Could not send. Please try again.");
       setStatus({ state: "ok", message: "Sent — thanks, I'll get back to you soon." });
       setForm({ name: "", email: "", message: "" });
     } catch (err) {
