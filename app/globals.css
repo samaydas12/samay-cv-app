@@ -55,7 +55,8 @@ input,textarea{font-family:inherit;}
 /* ---------- Topbar ---------- */
 .topbar{position:fixed;top:0;left:0;right:0;z-index:40;background:var(--topbar-bg);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);transition:background .3s ease,border-color .3s ease;}
 .topbar-inner{max-width:1080px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;}
-.section-nav{margin:0 auto;}
+.section-nav{margin:0 auto;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%;}
+.section-nav::-webkit-scrollbar{display:none;}
 .topbar-name{font-family:var(--font-mono);font-size:13px;font-weight:600;background:linear-gradient(90deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent;}
 .topbar-actions{display:flex;align-items:center;gap:8px;}
 .save-indicator{font-family:var(--font-mono);font-size:11px;color:var(--emerald);opacity:0;transition:opacity .25s ease;}
@@ -185,7 +186,9 @@ footer a{color:var(--cyan);}
 .section-nav a{font-family:var(--font-mono);font-size:11px;color:var(--text-soft);padding:7px 12px;border-radius:999px;transition:all .2s ease;white-space:nowrap;}
 .section-nav a:hover{color:var(--text);}
 .section-nav a.active{background:linear-gradient(90deg,var(--violet),var(--cyan));color:#fff;}
-@media (max-width:860px){.section-nav{display:none;}}
+@media (max-width:860px){
+  .section-nav{order:3;flex-basis:100%;justify-content:flex-start;}
+}
 
 /* ---------- Achievements ---------- */
 .achievement-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:32px;}
