@@ -1,30 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
-
-function uid() {
-  return Math.random().toString(36).slice(2, 9);
-}
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import ParticleBackground from "./ParticleBackground";
+import Typewriter from "./Typewriter";
+import Reveal from "./Reveal";
+import ContactForm from "./ContactForm";
 
 function TextField({ value, onChange, placeholder, area, rows }) {
   if (area) {
     return (
-      <textarea
-        rows={rows || 2}
-        defaultValue={value || ""}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-      />
+      <textarea rows={rows || 2} defaultValue={value || ""} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     );
   }
-  return (
-    <input
-      type="text"
-      defaultValue={value || ""}
-      placeholder={placeholder}
-      onChange={(e) => onChange(e.target.value)}
-    />
-  );
+  return <input type="text" defaultValue={value || ""} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />;
 }
 
 function RemoveBtn({ onClick }) {
@@ -59,7 +47,7 @@ export default function CvApp() {
   const [showPinModal, setShowPinModal] = useState(false);
   const [pinValue, setPinValue] = useState("");
   const [pinError, setPinError] = useState("");
-  const [saveState, setSaveState] = useState(""); // "", "saving", "saved", "error"
+  const [saveState, setSaveState] = useState("");
   const saveTimer = useRef(null);
 
   useEffect(() => {
@@ -134,41 +122,50 @@ export default function CvApp() {
     window.print();
   }
 
+  const phrases = useMemo(() => {
+    if (!data) return [];
+    return data.profile.role
+      .split(/—|·/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }, [data]);
+
   if (loadError) {
-    return (
-      <div className="state-banner error">
-        Could not load the CV: {loadError}. If this just deployed, the data file or
-        environment variables may not be set up yet.
-      </div>
-    );
+    return <div className="state-banner error">Could not load the CV: {loadError}.</div>;
   }
   if (!data) {
-    return <div className="state-banner">Loading…</div>;
+    return (
+      <>
+        <ParticleBackground />
+        <div className="state-banner">Booting up…</div>
+      </>
+    );
   }
 
   const p = data.profile;
 
   return (
     <>
+      <ParticleBackground />
+
       <div className="topbar">
         <div className="topbar-inner">
-          <span className="topbar-name">samay-das · cv</span>
+          <span className="topbar-name">samay-das.dev</span>
           <div className="topbar-actions">
             <span className={`save-indicator ${saveState ? "show" : ""} ${saveState === "error" ? "error" : ""}`}>
               {saveState === "saving" ? "saving…" : saveState === "saved" ? "saved ✓" : saveState === "error" ? "save failed" : ""}
             </span>
             <button className="btn btn-primary" onClick={handlePrint}>
-              📄 Generate One-Page CV
+              📄 One-Page CV
             </button>
             <button className={`btn ${editMode ? "active" : ""}`} onClick={handleEditClick}>
-              {editMode ? "✓ Done editing" : "✎ Edit"}
+              {editMode ? "✓ Done" : "✎ Edit"}
             </button>
           </div>
         </div>
       </div>
 
       <div className="wrap">
-        {/* ---------------- HERO ---------------- */}
         <header className="hero">
           {editMode ? (
             <>
@@ -177,13 +174,13 @@ export default function CvApp() {
                 <TextField value={p.status} onChange={(v) => update((d) => (d.profile.status = v))} placeholder="status line" />
                 <TextField value={p.location} onChange={(v) => update((d) => (d.profile.location = v))} placeholder="location" />
               </div>
-              <div className="edit" style={{ marginBottom: 6 }}>
+              <div className="edit" style={{ marginBottom: 8 }}>
                 <TextField value={p.name} onChange={(v) => update((d) => (d.profile.name = v))} placeholder="Full name" />
               </div>
-              <div className="edit" style={{ marginBottom: 10 }}>
-                <TextField value={p.role} onChange={(v) => update((d) => (d.profile.role = v))} placeholder="Role / tagline" />
-              </div>
               <div className="edit" style={{ marginBottom: 14 }}>
+                <TextField value={p.role} onChange={(v) => update((d) => (d.profile.role = v))} placeholder="Role — split by · for typewriter phrases" />
+              </div>
+              <div className="edit" style={{ marginBottom: 18 }}>
                 <TextField area rows={3} value={p.summary} onChange={(v) => update((d) => (d.profile.summary = v))} />
               </div>
               <div className="contact-row edit">
@@ -200,7 +197,7 @@ export default function CvApp() {
                 {p.status} · {p.location}
               </div>
               <h1>{p.name}</h1>
-              <div className="role">{p.role}</div>
+              <Typewriter phrases={phrases.length ? phrases : [p.role]} />
               <p className="summary">{p.summary}</p>
               <div className="contact-row">
                 {p.email && <a href={`mailto:${p.email}`}>✉ {p.email}</a>}
@@ -218,13 +215,15 @@ export default function CvApp() {
               </div>
             </>
           )}
+          <div className="scroll-hint">
+            <span className="line" /> scroll
+          </div>
         </header>
 
-        {/* ---------------- SKILLS ---------------- */}
-        <section>
+        <Reveal as="section">
           <SectionHead
             tag="01"
-            title="Dependencies"
+            title="Stack"
             editMode={editMode}
             addLabel="+ group"
             onAdd={() => update((d) => d.skills.push({ label: "new group", items: [] }))}
@@ -262,13 +261,12 @@ export default function CvApp() {
               </div>
             </div>
           ))}
-        </section>
+        </Reveal>
 
-        {/* ---------------- EXPERIENCE ---------------- */}
-        <section>
+        <Reveal as="section">
           <SectionHead
             tag="02"
-            title="Changelog"
+            title="Experience"
             editMode={editMode}
             addLabel="+ entry"
             onAdd={() =>
@@ -278,7 +276,7 @@ export default function CvApp() {
             }
           />
           {data.experience.map((entry, ei) => (
-            <article className="entry" key={ei}>
+            <div className="entry" key={ei}>
               {editMode && (
                 <div className="entry-remove">
                   <RemoveBtn onClick={() => update((d) => d.experience.splice(ei, 1))} />
@@ -287,7 +285,7 @@ export default function CvApp() {
               {editMode ? (
                 <>
                   <div className="meta-grid edit">
-                    <TextField value={entry.version} onChange={(v) => update((d) => (d.experience[ei].version = v))} placeholder="version e.g. v4.0.0" />
+                    <TextField value={entry.version} onChange={(v) => update((d) => (d.experience[ei].version = v))} placeholder="version" />
                     <TextField value={entry.dates} onChange={(v) => update((d) => (d.experience[ei].dates = v))} placeholder="dates" />
                   </div>
                   <div className="edit" style={{ marginBottom: 6 }}>
@@ -343,15 +341,14 @@ export default function CvApp() {
                   )}
                 </>
               )}
-            </article>
+            </div>
           ))}
-        </section>
+        </Reveal>
 
-        {/* ---------------- PROJECTS ---------------- */}
-        <section>
+        <Reveal as="section">
           <SectionHead
             tag="03"
-            title="Modules"
+            title="Projects"
             editMode={editMode}
             addLabel="+ project"
             onAdd={() => update((d) => d.projects.push({ name: "New project", description: "", live: false, links: [] }))}
@@ -372,11 +369,7 @@ export default function CvApp() {
                     <TextField area rows={2} value={proj.description} onChange={(v) => update((d) => (d.projects[pi].description = v))} />
                   </div>
                   <label className="dep-group-label" style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
-                    <input
-                      type="checkbox"
-                      defaultChecked={proj.live}
-                      onChange={(e) => update((d) => (d.projects[pi].live = e.target.checked))}
-                    />
+                    <input type="checkbox" defaultChecked={proj.live} onChange={(e) => update((d) => (d.projects[pi].live = e.target.checked))} />
                     mark as live
                   </label>
                   <div className="edit">
@@ -394,7 +387,7 @@ export default function CvApp() {
                 </>
               ) : (
                 <>
-                  <div className="project-top" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
                     <h3>{proj.name}</h3>
                     {proj.live && (
                       <span className="badge-live">
@@ -417,10 +410,9 @@ export default function CvApp() {
               )}
             </div>
           ))}
-        </section>
+        </Reveal>
 
-        {/* ---------------- CREDENTIALS ---------------- */}
-        <section>
+        <Reveal as="section">
           <SectionHead
             tag="04"
             title="Credentials"
@@ -439,7 +431,7 @@ export default function CvApp() {
                 {editMode ? (
                   <>
                     <div className="edit" style={{ marginBottom: 6 }}>
-                      <TextField value={c.kind} onChange={(v) => update((d) => (d.education[ci].kind = v))} placeholder="Kind e.g. Education" />
+                      <TextField value={c.kind} onChange={(v) => update((d) => (d.education[ci].kind = v))} placeholder="Kind" />
                     </div>
                     <div className="edit" style={{ marginBottom: 6 }}>
                       <TextField value={c.title} onChange={(v) => update((d) => (d.education[ci].title = v))} placeholder="Title" />
@@ -458,19 +450,38 @@ export default function CvApp() {
               </div>
             ))}
           </div>
-        </section>
+        </Reveal>
+
+        <Reveal as="section">
+          <SectionHead tag="05" title="Get in touch" editMode={false} />
+          <div className="contact-grid">
+            <div className="contact-blurb">
+              <h3>Say hello</h3>
+              <p>
+                Open to interesting conversations — roles, collaborations, or just a good technical
+                discussion. Drop a message and I'll reply by email.
+              </p>
+              <div className="contact-row">
+                {p.email && <a href={`mailto:${p.email}`}>✉ {p.email}</a>}
+                {p.github && (
+                  <a href={p.github} target="_blank" rel="noopener noreferrer">
+                    ⌥ GitHub
+                  </a>
+                )}
+              </div>
+            </div>
+            <ContactForm />
+          </div>
+        </Reveal>
       </div>
 
-      <footer>
-        living CV · edits are saved to a version-controlled store · only the owner can edit
-      </footer>
+      <footer>living, breathing CV · particles react to your cursor · say hi above ↑</footer>
 
       <div className="print-sheet">
         <h1 className="ps-name">{p.name}</h1>
         <div className="ps-role">{p.role}</div>
         <div className="ps-contact">{[p.email, p.phone, (p.github || "").replace(/^https?:\/\//, ""), p.location].filter(Boolean).join("  ·  ")}</div>
         <div className="ps-summary">{p.summary}</div>
-
         <div className="ps-h2">Experience</div>
         {data.experience.map((entry, ei) => (
           <div className="ps-entry" key={ei}>
@@ -486,7 +497,6 @@ export default function CvApp() {
             </ul>
           </div>
         ))}
-
         <div className="ps-h2">Skills</div>
         <div className="ps-skills">
           {data.skills.map((g, gi) => (
@@ -496,7 +506,6 @@ export default function CvApp() {
             </div>
           ))}
         </div>
-
         <div className="ps-h2">Education &amp; Certifications</div>
         {data.education.map((c, ci) => (
           <div className="ps-cred" key={ci}>
@@ -519,7 +528,7 @@ export default function CvApp() {
             />
             {pinError && <div className="pin-error">{pinError}</div>}
             <div className="pin-modal-actions">
-              <button className="btn btn-ghost" onClick={() => setShowPinModal(false)}>
+              <button className="btn" onClick={() => setShowPinModal(false)}>
                 Cancel
               </button>
               <button className="btn btn-primary" onClick={submitPin}>
