@@ -5,6 +5,8 @@ import ParticleBackground from "./ParticleBackground";
 import Typewriter from "./Typewriter";
 import Reveal from "./Reveal";
 import ContactForm from "./ContactForm";
+import SectionNav from "./SectionNav";
+import StatCounter from "./StatCounter";
 
 function TextField({ value, onChange, placeholder, area, rows }) {
   if (area) {
@@ -159,6 +161,21 @@ export default function CvApp() {
       .filter(Boolean);
   }, [data]);
 
+  const allDiffs = useMemo(() => {
+    if (!data) return [];
+    const seen = new Set();
+    const result = [];
+    data.experience.forEach((e) => {
+      (e.diffs || []).forEach((d) => {
+        if (!seen.has(d)) {
+          seen.add(d);
+          result.push(d);
+        }
+      });
+    });
+    return result;
+  }, [data]);
+
   if (loadError) {
     return <div className="state-banner error">Could not load the CV: {loadError}.</div>;
   }
@@ -180,6 +197,7 @@ export default function CvApp() {
       <div className="topbar">
         <div className="topbar-inner">
           <span className="topbar-name">samay-das.dev</span>
+          <SectionNav />
           <div className="topbar-actions">
             {isOwner && (
               <span className={`save-indicator ${saveState ? "show" : ""} ${saveState === "error" ? "error" : ""}`}>
@@ -202,7 +220,7 @@ export default function CvApp() {
       </div>
 
       <div className="wrap">
-        <header className="hero">
+        <header className="hero" id="hero">
           {editMode ? (
             <>
               <div className="pkg-line edit">
@@ -256,7 +274,7 @@ export default function CvApp() {
           </div>
         </header>
 
-        <Reveal as="section">
+        <Reveal as="section" id="stack">
           <SectionHead
             tag="01"
             title="Stack"
@@ -299,7 +317,7 @@ export default function CvApp() {
           ))}
         </Reveal>
 
-        <Reveal as="section">
+        <Reveal as="section" id="experience">
           <SectionHead
             tag="02"
             title="Experience"
@@ -381,7 +399,7 @@ export default function CvApp() {
           ))}
         </Reveal>
 
-        <Reveal as="section">
+        <Reveal as="section" id="projects">
           <SectionHead
             tag="03"
             title="Projects"
@@ -448,7 +466,7 @@ export default function CvApp() {
           ))}
         </Reveal>
 
-        <Reveal as="section">
+        <Reveal as="section" id="credentials">
           <SectionHead
             tag="04"
             title="Credentials"
@@ -488,8 +506,62 @@ export default function CvApp() {
           </div>
         </Reveal>
 
-        <Reveal as="section">
-          <SectionHead tag="05" title="Get in touch" editMode={false} />
+        <Reveal as="section" id="achievements">
+          <SectionHead
+            tag="05"
+            title="Achievements"
+            editMode={editMode}
+            addLabel="+ award"
+            onAdd={() => update((d) => (d.achievements = [...(d.achievements || []), { icon: "🏅", title: "New achievement", detail: "" }]))}
+          />
+
+          <div className="achievement-grid">
+            {(data.achievements || []).map((a, ai) => (
+              <div className="achievement-card" key={ai}>
+                {editMode ? (
+                  <>
+                    <div className="entry-remove">
+                      <RemoveBtn onClick={() => update((d) => d.achievements.splice(ai, 1))} />
+                    </div>
+                    <span className="achievement-icon">
+                      <TextField value={a.icon} onChange={(v) => update((d) => (d.achievements[ai].icon = v))} placeholder="🏆" />
+                    </span>
+                    <div style={{ flex: 1 }}>
+                      <div className="edit" style={{ marginBottom: 6 }}>
+                        <TextField value={a.title} onChange={(v) => update((d) => (d.achievements[ai].title = v))} placeholder="Title" />
+                      </div>
+                      <div className="edit">
+                        <TextField area rows={2} value={a.detail} onChange={(v) => update((d) => (d.achievements[ai].detail = v))} placeholder="Detail" />
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <span className="achievement-icon">{a.icon}</span>
+                    <div>
+                      <h4>{a.title}</h4>
+                      <p>{a.detail}</p>
+                    </div>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {allDiffs.length > 0 && (
+            <>
+              <div className="stat-grid-label">By the numbers</div>
+              <div className="stat-grid">
+                {allDiffs.map((d, di) => (
+                  <StatCounter key={di} text={d} />
+                ))}
+              </div>
+            </>
+          )}
+        </Reveal>
+
+        <Reveal as="section" id="contact">
+          <SectionHead tag="06" title="Get in touch" editMode={false} />
           <div className="contact-grid">
             <div className="contact-blurb">
               <h3>Say hello</h3>

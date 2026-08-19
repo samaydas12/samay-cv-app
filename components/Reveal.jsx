@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export default function Reveal({ children, as = "div", className = "" }) {
+export default function Reveal({ children, as = "div", className = "", id }) {
   const ref = useRef(null);
   const [inView, setInView] = useState(false);
   const Tag = as;
@@ -24,7 +24,7 @@ export default function Reveal({ children, as = "div", className = "" }) {
   }, []);
 
   return (
-    <Tag ref={ref} className={`reveal ${inView ? "in" : ""} ${className}`}>
+    <Tag ref={ref} id={id} className={`reveal ${inView ? "in" : ""} ${className}`}>
       {children}
     </Tag>
   );
